@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مصمم القطاعات العرضية للترع | AutoCAD LISP &amp; Excel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, 'Cairo', Arial, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .code-font {
+      font-family: Consolas, 'Courier New', monospace;
+      direction: ltr;
+      text-align: left;
+    }
+    .blueprint-bg {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid #475569;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col blueprint-bg">
+
+  <!-- إشعار منبثق (Toast Notification) -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div id="toastBox" class="bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-2xl border border-emerald-400/40 flex items-center gap-2.5 font-bold text-sm">
+      <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toastMessage">تمت العملية بنجاح!</span>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي -->
+  <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M3 7h18M3 21h18"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-extrabold text-white">مصمم القطاعات العرضية للترع (AutoCAD &amp; Excel)</h1>
+          <p class="text-xs text-slate-400">تصميم يدوي أو عبر شيت Excel • توليد AutoLISP وأوامر Command Bar بـ PL • تصدير تقارير Excel</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnExportExcelTop" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          تصدير شيت Excel (.xlsx)
+        </button>
+        <button id="btnResetDefaults" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          افتراضي
+        </button>
+        <button id="btnCalculateTop" type="button" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/25 transition">
+          تحديث التصميم
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- شريط حالة التشغيل الفوري -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div id="statusBanner" class="bg-emerald-950/50 border border-emerald-700/40 text-emerald-300 rounded-xl px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+      <span id="statusBannerText">جاهز: تم حساب القطاعات وتوليد أكواد AutoCAD وملف Excel بنجاح.</span>
+      <span class="text-slate-400 font-mono text-[11px]">Engine: Built-in Zero-Dependency CAD &amp; XLSX</span>
+    </div>
+  </div>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- العمود الأيمن: مدخلات التصميم الهندسي -->
+    <section class="lg:col-span-4 space-y-5">
+
+      <!-- بطاقة 0: الربط والاستيراد من شيت Excel -->
+      <div class="bg-slate-900/90 border border-emerald-800/50 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-800">
+          <h2 class="font-bold text-sm sm:text-base text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-extrabold">XLS</span>
+            الربط والاستيراد من Excel
+          </h2>
+          <button id="btnDownloadTemplate" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold transition">
+            تحميل نموذج Excel
+          </button>
+        </div>
+
+        <div id="excelDropZone" class="border-2 border-dashed border-slate-700 hover:border-emerald-500/70 bg-slate-950/70 rounded-xl p-4 text-center cursor-pointer transition">
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv,.xml" class="hidden" />
+          <p class="text-xs font-bold text-slate-200">اسحب ملف Excel هنا أو اضغط لاختيار ملف</p>
+          <p class="text-[11px] text-slate-400 mt-1">يدعم ملفات <span class="text-emerald-400 font-mono">.xlsx / .csv</span> (نموذج الترعة أو جدول القطاعات)</p>
+          <div id="excelImportStatus" class="hidden mt-2 text-[11px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-700/40 rounded-lg py-1.5 px-2"></div>
+        </div>
+      </div>
+
+      <!-- بطاقة 1: البيانات الهيدروليكية والهندسية للترعة -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center font-bold text-sm">1</span>
+          <h2 class="font-bold text-base text-white">البيانات الهندسية للترعة</h2>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="canalName" class="block text-xs font-bold text-slate-300 mb-1.5">اسم الترعة</label>
+            <input id="canalName" type="text" value="ترعة الإبراهيمية" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="bedSlope" class="block text-xs font-bold text-slate-300 mb-1.5">انحدار القاع (S)</label>
+              <input id="bedSlope" type="number" step="any" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="slopeUnit" class="block text-xs font-bold text-slate-300 mb-1.5">وحدة الانحدار</label>
+              <select id="slopeUnit" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="cm_km" selected>سم / كم (cm/km)</option>
+                <option value="m_m">م / م (m/m)</option>
+                <option value="per_thousand">في الألف (‰)</option>
+              </select>
+            </div>
+          </div>
+          <div id="slopeConversionHint" class="text-[11px] text-sky-300 bg-sky-950/40 border border-sky-800/40 rounded-lg px-2.5 py-1.5">
+            معدل الانحدار الفعلي = 0.000100 م/م (10 سم/كم)
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="bedWidth" class="block text-xs font-bold text-slate-300 mb-1.5">عرض القاع (B) [متر]</label>
+              <input id="bedWidth" type="number" step="0.1" min="0.1" value="6.0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="sideSlope" class="block text-xs font-bold text-slate-300 mb-1.5">الميول الجانبية (Z : 1)</label>
+              <input id="sideSlope" type="number" step="0.1" min="0" value="1.5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="bedLevelRefMode" class="text-xs font-bold text-slate-200">مرجع منسوب القاع [م]</label>
+              <select id="bedLevelRefMode" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-amber-300 focus:outline-none">
+                <option value="canal_start" selected>عند كيلو بداية الترعة</option>
+                <option value="first_section">عند موقع أول قطاع مباشرة</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label id="bedLevelInputLabel" for="startBedLevel" class="block text-[11px] font-bold text-slate-400 mb-1">منسوب القاع بالبداية [م]</label>
+                <input id="startBedLevel" type="number" step="0.01" value="12.50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label for="sectionDepth" class="block text-[11px] font-bold text-slate-400 mb-1">عمق القطاع (H) [م]</label>
+                <input id="sectionDepth" type="number" step="0.1" min="0.2" value="3.0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+            <p id="bedLevelFormulaHint" class="text-[11px] text-slate-400 leading-relaxed">
+              منسوب القاع لكل قطاع = منسوب البداية − (الانحدار × المسافة من البداية إلى منتصف القطاع).
+            </p>
+          </div>
+
+          <!-- لون القطاع التصميمي -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+            <label class="block text-xs font-bold text-cyan-300 mb-2">لون القطاع التصميمي (Polyline PL)</label>
+            <div class="grid grid-cols-12 gap-2 items-center">
+              <div class="col-span-7">
+                <select id="sectionAciSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500">
+                  <option value="1">1 - أحمر (Red)</option>
+                  <option value="2">2 - أصفر (Yellow)</option>
+                  <option value="3">3 - أخضر (Green)</option>
+                  <option value="4" selected>4 - سماوي (Cyan)</option>
+                  <option value="5">5 - أزرق (Blue)</option>
+                  <option value="6">6 - أرجواني (Magenta)</option>
+                  <option value="7">7 - أبيض (White)</option>
+                  <option value="30">30 - برتقالي (Orange)</option>
+                  <option value="custom">لون مخصص (ACI)</option>
+                </select>
+              </div>
+              <div class="col-span-3">
+                <input id="sectionAciNumber" type="number" min="1" max="255" value="4" title="رقم لون AutoCAD ACI" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-white" />
+              </div>
+              <div class="col-span-2 flex justify-end">
+                <input id="sectionHexColor" type="color" value="#00ffff" class="w-8 h-8 cursor-pointer bg-transparent" title="لون المعاينة" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- بطاقة 2: الكيلومتراج وتوزيع القطاعات -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-sm">2</span>
+          <h2 class="font-bold text-base text-white">الكيلومتراج والمسافة المخدومة</h2>
+        </div>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="startKm" class="block text-xs font-bold text-slate-300 mb-1.5">كيلو بداية الترعة [كم]</label>
+              <input id="startKm" type="number" step="0.001" value="0.000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="endKm" class="block text-xs font-bold text-slate-300 mb-1.5">كيلو نهاية الترعة [كم]</label>
+              <input id="endKm" type="number" step="0.001" value="1.000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="stationInterval" class="block text-xs font-bold text-slate-300 mb-1.5">المسافة التي يخدمها كل قطاع [متر]</label>
+            <input id="stationInterval" type="number" step="1" min="1" value="200" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <div class="mt-2 bg-emerald-950/40 border border-emerald-800/40 rounded-lg p-2.5 text-[11px] text-emerald-200 leading-relaxed">
+              <strong>قاعدة التوزيع الهندسي:</strong> يقع كل قطاع في <u>منتصف المسافة المخدومة</u>؛ ويبدأ أول قطاع عند: <span class="font-mono text-amber-300">كيلو البداية + (نصف المسافة المخدومة)</span>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- بطاقة 3: إحداثيات الرسم، الشبكة البيانية، والجدول العلوي -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center font-bold text-sm">3</span>
+          <h2 class="font-bold text-base text-white">إحداثيات AutoCAD والشبكة والجدول</h2>
+        </div>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="startX" class="block text-xs font-bold text-slate-300 mb-1.5">إحداثي بداية الرسم (X0)</label>
+              <input id="startX" type="number" step="1" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label for="startY" class="block text-xs font-bold text-slate-300 mb-1.5">إحداثي بداية الرسم (Y0)</label>
+              <input id="startY" type="number" step="1" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="drawingSpacing" class="block text-xs font-bold text-slate-300 mb-1.5">المسافة الأفقية بين القطاعات [م]</label>
+              <input id="drawingSpacing" type="number" step="1" min="5" value="25" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label for="tableOffsetY" class="block text-xs font-bold text-slate-300 mb-1.5">مسافة الجدول أعلى القطاع [م]</label>
+              <input id="tableOffsetY" type="number" step="0.5" min="0.5" value="2.0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <!-- تفعيل وإعدادات شبكة الرسم البياني -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="enableGrid" class="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-white">
+                <input id="enableGrid" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500" />
+                <span>تفعيل شبكة الرسم البياني لكل قطاع</span>
+              </label>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">1م / 10سم</span>
+            </div>
+
+            <div id="gridSettingsContainer" class="space-y-3 pt-2 border-t border-slate-800/80 transition-opacity">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="gridWidth" class="block text-[11px] font-bold text-slate-300 mb-1">عرض الشبكة [متر]</label>
+                  <input id="gridWidth" type="number" step="1" min="2" value="18" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label for="gridHeight" class="block text-[11px] font-bold text-slate-300 mb-1">طول/ارتفاع الشبكة [متر]</label>
+                  <input id="gridHeight" type="number" step="1" min="2" value="5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                </div>
+              </div>
+
+              <!-- لون الخطوط الرئيسية كل 1 متر -->
+              <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">لون الخطوط الرئيسية (كل 1.0 متر طولي وعرضي)</label>
+                <div class="grid grid-cols-12 gap-2 items-center">
+                  <div class="col-span-7">
+                    <select id="majorGridAciSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                      <option value="8" selected>8 - رمادي داكن (Dark Gray)</option>
+                      <option value="9">9 - رمادي فاتح (Light Gray)</option>
+                      <option value="1">1 - أحمر (Red)</option>
+                      <option value="3">3 - أخضر (Green)</option>
+                      <option value="5">5 - أزرق (Blue)</option>
+                      <option value="7">7 - أبيض (White)</option>
+                      <option value="custom">لون مخصص (ACI)</option>
+                    </select>
+                  </div>
+                  <div class="col-span-3">
+                    <input id="majorGridAciNumber" type="number" min="1" max="255" value="8" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-white" />
+                  </div>
+                  <div class="col-span-2 flex justify-end">
+                    <input id="majorGridHexColor" type="color" value="#64748b" class="w-7 h-7 cursor-pointer bg-transparent" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- تفعيل ولون الخطوط الثانوية كل 10 سم -->
+              <div class="space-y-2 pt-1">
+                <label for="enableMinorGrid" class="flex items-center gap-2 cursor-pointer text-[11px] font-bold text-slate-300">
+                  <input id="enableMinorGrid" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-emerald-500" />
+                  <span>رسم الخطوط الثانوية كل 10 سم (0.10م) رأسياً وأفقياً</span>
+                </label>
+
+                <div id="minorGridColorRow" class="grid grid-cols-12 gap-2 items-center">
+                  <div class="col-span-7">
+                    <select id="minorGridAciSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                      <option value="252" selected>252 - رمادي خافت جداً</option>
+                      <option value="251">251 - رمادي داكن جداً</option>
+                      <option value="9">9 - رمادي فاتح</option>
+                      <option value="141">141 - أزرق خافت</option>
+                      <option value="81">81 - أخضر خافت</option>
+                      <option value="custom">لون مخصص (ACI)</option>
+                    </select>
+                  </div>
+                  <div class="col-span-3">
+                    <input id="minorGridAciNumber" type="number" min="1" max="255" value="252" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-white" />
+                  </div>
+                  <div class="col-span-2 flex justify-end">
+                    <input id="minorGridHexColor" type="color" value="#1e293b" class="w-7 h-7 cursor-pointer bg-transparent" />
+                  </div>
+                </div>
+
+                <label for="includeMinorInCmd" class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-400 pt-1">
+                  <input id="includeMinorInCmd" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-amber-500" />
+                  <span>تضمين خطوط الـ 10سم داخل سلسلة أوامر Command Bar</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- العمود الأيسر: المعاينة الحية + الجدول + أكواد AutoCAD -->
+    <section class="lg:col-span-8 space-y-6">
+
+      <!-- بطاقة الملخص السريع -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">عدد القطاعات</div>
+          <div id="statCount" class="text-xl font-extrabold text-sky-400 mt-1">5</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">الطول الإجمالي</div>
+          <div id="statLength" class="text-xl font-extrabold text-emerald-400 mt-1">1000 م</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">منسوب آخر قاع</div>
+          <div id="statEndBed" class="text-xl font-extrabold text-amber-400 mt-1">12.410 م</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">العرض العلوي للقطاع</div>
+          <div id="statTopWidth" class="text-xl font-extrabold text-purple-400 mt-1">15.00 م</div>
+        </div>
+      </div>
+
+      <!-- بطاقة المعاينة التفاعلية للقطاعات والشبكة والجدول العلوي -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-bold text-base text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              معاينة القطاعات العرضية والشبكة البيانية وجدول البيانات العلوي
+            </h2>
+            <p class="text-xs text-slate-400">اسحب بالماوس لتحريك اللوحة واستخدم أزرار التكبير أو عجلة الماوس للتقريب</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-1">
+              <button id="btnZoomIn" type="button" title="تكبير" class="px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold">+</button>
+              <button id="btnZoomOut" type="button" title="تصغير" class="px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold">−</button>
+              <button id="btnZoomReset" type="button" title="إعادة ضبط" class="px-2 py-1 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-bold">100%</button>
+            </div>
+            <label for="previewSelect" class="text-xs text-slate-300">عرض:</label>
+            <select id="previewSelect" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="all">جميع القطاعات متجاورة</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative w-full h-[390px] sm:h-[440px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+          <canvas id="canalCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute bottom-3 right-3 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-1.5 flex flex-wrap items-center gap-3 text-[11px] pointer-events-none">
+            <span class="flex items-center gap-1.5"><i id="legendSecColor" class="w-3 h-1 bg-cyan-400 inline-block"></i> القطاع (PL)</span>
+            <span class="flex items-center gap-1.5"><i id="legendMajorColor" class="w-3 h-3 border border-slate-500 inline-block"></i> شبكة 1.0 م</span>
+            <span class="flex items-center gap-1.5"><i id="legendMinorColor" class="w-3 h-3 border border-slate-700 inline-block"></i> شبكة 10 سم</span>
+            <span class="flex items-center gap-1.5"><i class="w-3 h-3 border border-amber-400/70 inline-block"></i> جدول البيانات العلوي</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- بطاقة مخرجات AutoCAD (LISP + Command Bar) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="font-bold text-base text-white">المخرجات الجاهزة لبرنامج AutoCAD و Excel</h2>
+            <p class="text-xs text-slate-400">ملف AutoLISP (.lsp) • أوامر Command Bar المباشرة (PL) • تصدير شيت Excel (.xlsx)</p>
+          </div>
+
+          <div class="flex flex-wrap bg-slate-950 p-1 rounded-xl border border-slate-800 gap-1">
+            <button id="tabBtnLisp" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white transition">
+              1. ملف AutoLISP (.lsp)
+            </button>
+            <button id="tabBtnCmd" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+              2. أوامر Command Bar
+            </button>
+            <button id="btnExportExcelTab" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 transition">
+              3. تصدير Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <!-- محتوى التبويب الأول: AutoLISP -->
+        <div id="panelLisp" class="space-y-3">
+          <div class="bg-sky-950/40 border border-sky-800/50 rounded-xl p-3 text-xs text-sky-200 leading-relaxed">
+            <strong>طريقة التشغيل في أوتوكاد:</strong> حمّل الملف بصيغة <code class="bg-slate-900 px-1.5 py-0.5 rounded text-amber-300">.lsp</code> ثم اسحبه داخل نافذة الأوتوكاد (أو اكتب أمر <code class="bg-slate-900 px-1.5 py-0.5 rounded text-amber-300">APPLOAD</code>)، وبعد التحميل اكتب في شريط الأوامر: <code class="bg-slate-900 px-2 py-0.5 rounded font-bold text-emerald-300">DRAWCANAL</code> ثم اضغط Enter.
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-400">يرسم القطاعات والشبكة والجدول العلوي بأمر <code class="text-cyan-400">_PLINE</code> مع الطبقات والألوان المختارة</span>
+            <div class="flex items-center gap-2">
+              <button id="btnCopyLisp" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition">
+                نسخ كود LISP
+              </button>
+              <button id="btnDownloadLisp" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition">
+                تحميل ملف (.lsp)
+              </button>
+            </div>
+          </div>
+
+          <textarea id="lispOutput" readonly rows="12" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 code-font focus:outline-none"></textarea>
+        </div>
+
+        <!-- محتوى التبويب الثاني: Command Bar Script -->
+        <div id="panelCmd" class="hidden space-y-3">
+          <div class="bg-amber-950/40 border border-amber-800/50 rounded-xl p-3 text-xs text-amber-200 leading-relaxed">
+            <strong>طريقة الاستخدام المباشر:</strong> اضغط على <strong>"نسخ سلسلة الأوامر"</strong> ثم اضغط داخل شريط الأوامر في الأسفل في برنامج أوتوكاد (<code class="bg-slate-900 px-1.5 py-0.5 rounded text-emerald-300">Command Bar</code>) واضغط <code class="bg-slate-900 px-1.5 py-0.5 rounded text-white">Ctrl + V</code> ليتم رسم جميع القطاعات والشبكة والجدول العلوي بأمر <code class="text-cyan-300">PL</code> دفعة واحدة!
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="cmdLineCount" class="text-xs text-slate-400">عدد أسطر الأوامر: 0 سطر</span>
+            <div class="flex items-center gap-2">
+              <button id="btnCopyCmd" type="button" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg shadow-amber-600/20 transition">
+                نسخ سلسلة الأوامر (Command Bar)
+              </button>
+              <button id="btnDownloadScr" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition">
+                تحميل (.scr)
+              </button>
+            </div>
+          </div>
+
+          <textarea id="cmdOutput" readonly rows="12" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-amber-300 code-font focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <!-- بطاقة جدول البيانات الحسابية لكل قطاع -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="font-bold text-base text-white">جدول مناسيب ومواقع ونطاقات الخدمة لكل قطاع</h2>
+            <span class="text-xs text-slate-400">كل قطاع يقع في منتصف المسافة المخدومة الخاصة به (يبدأ من نصف المسافة المخدومة بعد كيلو البداية)</span>
+          </div>
+          <button id="btnExportExcelTable" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition">
+            تصدير الجدول إلى Excel (.xlsx)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-xs text-right">
+            <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-3 font-bold">رقم القطاع</th>
+                <th class="py-3 px-3 font-bold text-amber-300">موقع القطاع (كم)</th>
+                <th class="py-3 px-3 font-bold text-sky-400">يخدم من كيلو → إلى كيلو</th>
+                <th class="py-3 px-3 font-bold">عرض القاع B (م)</th>
+                <th class="py-3 px-3 font-bold text-cyan-400">منسوب القاع (م)</th>
+                <th class="py-3 px-3 font-bold text-emerald-400">منسوب الجسر (م)</th>
+                <th class="py-3 px-3 font-bold text-slate-400">مركز الرسم (X, Y)</th>
+              </tr>
+            </thead>
+            <tbody id="stationsTableBody" class="divide-y divide-slate-800/70 bg-slate-900/50">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    أداة هندسية لتصميم القطاعات المائية وتوليد رسومات AutoCAD وملفات Excel — تعمل بدون الحاجة لأي مكتبات خارجية
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. محرك Excel مدمج بالكامل (Zero-Dependency Native XLSX Writer & Reader)
+      // يدعم إنشاء ملفات .xlsx حقيقية (OpenXML ZIP) وقراءة .xlsx و .csv محلياً
+      // =========================================================================
+      const BuiltInExcel = (function () {
+        const crcTable = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          crcTable[i] = c;
+        }
+
+        function crc32(buf) {
+          let crc = 0xffffffff;
+          for (let i = 0; i < buf.length; i++) {
+            crc = crcTable[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+          }
+          return (crc ^ 0xffffffff) >>> 0;
+        }
+
+        function strToUtf8(str) {
+          return new TextEncoder().encode(str);
+        }
+
+        function utf8ToStr(bytes) {
+          return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        function escapeXml(val) {
+          return String(val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+        }
+
+        function colIndexToName(idx) {
+          let name = '';
+          let n = idx + 1;
+          while (n > 0) {
+            const rem = (n - 1) % 26;
+            name = String.fromCharCode(65 + rem) + name;
+            n = Math.floor((n - 1) / 26);
+          }
+          return name;
+        }
+
+        function colNameToIndex(name) {
+          let idx = 0;
+          for (let i = 0; i < name.length; i++) {
+            idx = idx * 26 + (name.charCodeAt(i) - 64);
+          }
+          return idx - 1;
+        }
+
+        function buildSheetXml(rows, options) {
+          const rtl = options && options.rtl ? ' rightToLeft="1"' : '';
+          let xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+          xml += '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+          xml += `<sheetViews><sheetView workbookViewId="0"${rtl}/></sheetViews>`;
+          xml += '<cols>';
+          const colWidths = (options && options.colWidths) || [];
+          for (let c = 0; c < Math.max(8, colWidths.length); c++) {
+            const w = colWidths[c] || 18;
+            xml += `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`;
+          }
+          xml += '</cols><sheetData>';
+
+          rows.forEach((row, rIdx) => {
+            const rNum = rIdx + 1;
+            xml += `<row r="${rNum}">`;
+            if (Array.isArray(row)) {
+              row.forEach((cell, cIdx) => {
+                if (cell === null || cell === undefined || cell === '') return;
+                const ref = `${colIndexToName(cIdx)}${rNum}`;
+                if (typeof cell === 'number' && isFinite(cell)) {
+                  xml += `<c r="${ref}"><v>${cell}</v></c>`;
+                } else {
+                  xml += `<c r="${ref}" t="inlineStr"><is><t>${escapeXml(cell)}</t></is></c>`;
+                }
+              });
+            }
+            xml += '</row>';
+          });
+
+          xml += '</sheetData></worksheet>';
+          return xml;
+        }
+
+        // إنشاء أرشيف ZIP غير مضغوط (STORE) متوافق 100% مع Microsoft Excel و LibreOffice
+        function createZip(files) {
+          const localParts = [];
+          const centralParts = [];
+          let offset = 0;
+
+          files.forEach(file => {
+            const nameBytes = strToUtf8(file.name);
+            const dataBytes = strToUtf8(file.content);
+            const crc = crc32(dataBytes);
+
+            const localHeader = new Uint8Array(30 + nameBytes.length);
+            const lView = new DataView(localHeader.buffer);
+            lView.setUint32(0, 0x04034b50, true);
+            lView.setUint16(4, 20, true);
+            lView.setUint16(6, 0x0800, true); // UTF-8 flag
+            lView.setUint16(8, 0, true); // STORE
+            lView.setUint16(10, 0, true);
+            lView.setUint16(12, 0, true);
+            lView.setUint32(14, crc, true);
+            lView.setUint32(18, dataBytes.length, true);
+            lView.setUint32(22, dataBytes.length, true);
+            lView.setUint16(26, nameBytes.length, true);
+            lView.setUint16(28, 0, true);
+            localHeader.set(nameBytes, 30);
+
+            localParts.push(localHeader, dataBytes);
+
+            const centralHeader = new Uint8Array(46 + nameBytes.length);
+            const cView = new DataView(centralHeader.buffer);
+            cView.setUint32(0, 0x02014b50, true);
+            cView.setUint16(4, 20, true);
+            cView.setUint16(6, 20, true);
+            cView.setUint16(8, 0x0800, true);
+            cView.setUint16(10, 0, true);
+            cView.setUint16(12, 0, true);
+            cView.setUint16(14, 0, true);
+            cView.setUint32(16, crc, true);
+            cView.setUint32(20, dataBytes.length, true);
+            cView.setUint32(24, dataBytes.length, true);
+            cView.setUint16(28, nameBytes.length, true);
+            cView.setUint16(30, 0, true);
+            cView.setUint16(32, 0, true);
+            cView.setUint16(34, 0, true);
+            cView.setUint16(36, 0, true);
+            cView.setUint32(38, 0, true);
+            cView.setUint32(42, offset, true);
+            centralHeader.set(nameBytes, 46);
+
+            centralParts.push(centralHeader);
+            offset += localHeader.length + dataBytes.length;
+          });
+
+          const centralSize = centralParts.reduce((acc, p) => acc + p.length, 0);
+          const eocd = new Uint8Array(22);
+          const eView = new DataView(eocd.buffer);
+          eView.setUint32(0, 0x06054b50, true);
+          eView.setUint16(4, 0, true);
+          eView.setUint16(6, 0, true);
+          eView.setUint16(8, files.length, true);
+          eView.setUint16(10, files.length, true);
+          eView.setUint32(12, centralSize, true);
+          eView.setUint32(16, offset, true);
+          eView.setUint16(20, 0, true);
+
+          const totalLen = offset + centralSize + eocd.length;
+          const out = new Uint8Array(totalLen);
+          let pos = 0;
+          localParts.forEach(p => { out.set(p, pos); pos += p.length; });
+          centralParts.forEach(p => { out.set(p, pos); pos += p.length; });
+          out.set(eocd, pos);
+          return out;
+        }
+
+        function writeXlsx(filename, sheets) {
+          const zipFiles = [];
+
+          let contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+          contentTypes += '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">';
+          contentTypes += '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>';
+          contentTypes += '<Default Extension="xml" ContentType="application/xml"/>';
+          contentTypes += '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
+
+          let wbXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+          wbXml += '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>';
+
+          let wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+          wbRels += '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+
+          sheets.forEach((sh, i) => {
+            const idx = i + 1;
+            contentTypes += `<Override PartName="/xl/worksheets/sheet${idx}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`;
+            wbXml += `<sheet name="${escapeXml(sh.name)}" sheetId="${idx}" r:id="rId${idx}"/>`;
+            wbRels += `<Relationship Id="rId${idx}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${idx}.xml"/>`;
+            zipFiles.push({
+              name: `xl/worksheets/sheet${idx}.xml`,
+              content: buildSheetXml(sh.rows, sh.options)
+            });
+          });
+
+          contentTypes += '</Types>';
+          wbXml += '</sheets></workbook>';
+          wbRels += '</Relationships>';
+
+          const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+            '</Relationships>';
+
+          zipFiles.unshift(
+            { name: '[Content_Types].xml', content: contentTypes },
+            { name: '_rels/.rels', content: rootRels },
+            { name: 'xl/workbook.xml', content: wbXml },
+            { name: 'xl/_rels/workbook.xml.rels', content: wbRels }
+          );
+
+          const zipBytes = createZip(zipFiles);
+          const blob = new Blob([zipBytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+
+        // قراءة ملفات CSV أو XLSX (بما في ذلك المضغوطة بـ Deflate عبر DecompressionStream المدمج في المتصفح)
+        async function readSpreadsheet(arrayBuffer, fileName) {
+          const bytes = new Uint8Array(arrayBuffer);
+          const lowerName = (fileName || '').toLowerCase();
+
+          // إذا كان ملف CSV أو نصي
+          if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt') || !(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
+            const text = utf8ToStr(bytes);
+            const sep = text.includes('\t') ? '\t' : (text.split(';').length > text.split(',').length ? ';' : ',');
+            const rows = text.split(/\r?\n/).filter(l => l.trim() !== '').map(line =>
+              line.split(sep).map(cell => cell.replace(/^"|"$/g, '').trim())
+            );
+            return [{ name: 'CSV', rows }];
+          }
+
+          // فك ضغط ZIP لقراءة ملفات XML داخل .xlsx
+          const entries = {};
+          const view = new DataView(arrayBuffer);
+          let pos = 0;
+
+          while (pos + 30 < bytes.length) {
+            const sig = view.getUint32(pos, true);
+            if (sig !== 0x04034b50) break;
+
+            const flags = view.getUint16(pos + 6, true);
+            const method = view.getUint16(pos + 8, true);
+            let compSize = view.getUint32(pos + 18, true);
+            const nameLen = view.getUint16(pos + 26, true);
+            const extraLen = view.getUint16(pos + 28, true);
+
+            const entryName = utf8ToStr(bytes.slice(pos + 30, pos + 30 + nameLen));
+            const dataStart = pos + 30 + nameLen + extraLen;
+
+            // التعامل مع Data Descriptor إذا كان bit 3 مفعلاً
+            if ((flags & 0x08) !== 0 && compSize === 0) {
+              let searchPos = dataStart;
+              while (searchPos + 16 < bytes.length) {
+                if (view.getUint32(searchPos, true) === 0x08074b50) {
+                  compSize = view.getUint32(searchPos + 8, true);
+                  break;
+                }
+                searchPos++;
+              }
+            }
+
+            const compData = bytes.slice(dataStart, dataStart + compSize);
+            pos = dataStart + compSize + ((flags & 0x08) !== 0 ? 16 : 0);
+
+            if (entryName.endsWith('.xml')) {
+              if (method === 0) {
+                entries[entryName] = utf8ToStr(compData);
+              } else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+                try {
+                  const ds = new DecompressionStream('deflate-raw');
+                  const writer = ds.writable.getWriter();
+                  writer.write(compData);
+                  writer.close();
+                  const decompBuf = await new Response(ds.readable).arrayBuffer();
+                  entries[entryName] = utf8ToStr(new Uint8Array(decompBuf));
+                } catch (e) {
+                  // تجاهل الملفات غير القابلة لفك الضغط
+                }
+              }
+            }
+          }
+
+          // قراءة جدول النصوص المشتركة sharedStrings.xml إن وجد
+          const sharedStrings = [];
+          if (entries['xl/sharedStrings.xml']) {
+            const doc = new DOMParser().parseFromString(entries['xl/sharedStrings.xml'], 'application/xml');
+            const siList = doc.getElementsByTagName('si');
+            for (let i = 0; i < siList.length; i++) {
+              const tList = siList[i].getElementsByTagName('t');
+              let txt = '';
+              for (let j = 0; j < tList.length; j++) txt += tList[j].textContent || '';
+              sharedStrings.push(txt);
+            }
+          }
+
+          // تحليل أوراق العمل sheet1.xml, sheet2.xml...
+          const resultSheets = [];
+          Object.keys(entries).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort().forEach(sheetPath => {
+            const doc = new DOMParser().parseFromString(entries[sheetPath], 'application/xml');
+            const rowNodes = doc.getElementsByTagName('row');
+            const rows = [];
+
+            for (let r = 0; r < rowNodes.length; r++) {
+              const cNodes = rowNodes[r].getElementsByTagName('c');
+              const rowArr = [];
+              for (let c = 0; c < cNodes.length; c++) {
+                const cellNode = cNodes[c];
+                const ref = cellNode.getAttribute('r') || '';
+                const colLetters = ref.replace(/\d+/g, '');
+                const colIdx = colLetters ? colNameToIndex(colLetters) : c;
+                const type = cellNode.getAttribute('t') || '';
+
+                let val = '';
+                if (type === 'inlineStr') {
+                  const tNode = cellNode.getElementsByTagName('t')[0];
+                  val = tNode ? tNode.textContent : '';
+                } else {
+                  const vNode = cellNode.getElementsByTagName('v')[0];
+                  const rawVal = vNode ? vNode.textContent : '';
+                  if (type === 's') {
+                    val = sharedStrings[parseInt(rawVal, 10)] || '';
+                  } else if (type === 'str' || type === 'b') {
+                    val = rawVal;
+                  } else if (rawVal !== '') {
+                    const num = Number(rawVal);
+                    val = isNaN(num) ? rawVal : num;
+                  }
+                }
+                rowArr[colIdx] = val;
+              }
+              rows.push(rowArr);
+            }
+            resultSheets.push({ name: sheetPath, rows });
+          });
+
+          return resultSheets;
+        }
+
+        return { writeXlsx, readSpreadsheet };
+      })();
+
+      // =========================================================================
+      // 2. ثوابت الألوان وعناصر DOM
+      // =========================================================================
+      const ACI_PALETTE = {
+        1: '#ff0000',
+        2: '#ffff00',
+        3: '#00ff00',
+        4: '#00ffff',
+        5: '#0066ff',
+        6: '#ff00ff',
+        7: '#ffffff',
+        8: '#64748b',
+        9: '#94a3b8',
+        30: '#ff8000',
+        81: '#4ade80',
+        141: '#38bdf8',
+        251: '#1e293b',
+        252: '#334155'
+      };
+
+      const inputs = {
+        canalName: document.getElementById('canalName'),
+        bedSlope: document.getElementById('bedSlope'),
+        slopeUnit: document.getElementById('slopeUnit'),
+        bedWidth: document.getElementById('bedWidth'),
+        sideSlope: document.getElementById('sideSlope'),
+        bedLevelRefMode: document.getElementById('bedLevelRefMode'),
+        startBedLevel: document.getElementById('startBedLevel'),
+        sectionDepth: document.getElementById('sectionDepth'),
+        sectionAciSelect: document.getElementById('sectionAciSelect'),
+        sectionAciNumber: document.getElementById('sectionAciNumber'),
+        sectionHexColor: document.getElementById('sectionHexColor'),
+        startKm: document.getElementById('startKm'),
+        endKm: document.getElementById('endKm'),
+        stationInterval: document.getElementById('stationInterval'),
+        startX: document.getElementById('startX'),
+        startY: document.getElementById('startY'),
+        drawingSpacing: document.getElementById('drawingSpacing'),
+        tableOffsetY: document.getElementById('tableOffsetY'),
+        enableGrid: document.getElementById('enableGrid'),
+        gridWidth: document.getElementById('gridWidth'),
+        gridHeight: document.getElementById('gridHeight'),
+        majorGridAciSelect: document.getElementById('majorGridAciSelect'),
+        majorGridAciNumber: document.getElementById('majorGridAciNumber'),
+        majorGridHexColor: document.getElementById('majorGridHexColor'),
+        enableMinorGrid: document.getElementById('enableMinorGrid'),
+        minorGridAciSelect: document.getElementById('minorGridAciSelect'),
+        minorGridAciNumber: document.getElementById('minorGridAciNumber'),
+        minorGridHexColor: document.getElementById('minorGridHexColor'),
+        includeMinorInCmd: document.getElementById('includeMinorInCmd')
+      };
+
+      const canvas = document.getElementById('canalCanvas');
+      const ctx = canvas.getContext('2d');
+      const previewSelect = document.getElementById('previewSelect');
+
+      let canvasZoomFactor = 1.0;
+      let panOffsetX = 0;
+      let panOffsetY = 0;
+      let isDraggingCanvas = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let importedCustomStations = null;
+
+      let computedData = {
+        params: {},
+        stations: [],
+        datumElev: 0
+      };
+
+      // =========================================================================
+      // 3. دوال التنسيق والإشعارات والنسخ
+      // =========================================================================
+      function showToast(msg, isError) {
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMessage');
+        const box = document.getElementById('toastBox');
+        toastMsg.textContent = msg;
+        box.className = isError
+          ? 'bg-rose-600 text-white px-5 py-3 rounded-xl shadow-2xl border border-rose-400/40 flex items-center gap-2.5 font-bold text-sm'
+          : 'bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-2xl border border-emerald-400/40 flex items-center gap-2.5 font-bold text-sm';
+
+        toast.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-4', 'opacity-0');
+        });
+
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => {
+          toast.classList.add('translate-y-4', 'opacity-0');
+          setTimeout(() => toast.classList.add('hidden'), 300);
+        }, 3000);
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg);
+          }).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.style.position = 'fixed';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (err) {
+          showToast('تعذر النسخ التلقائي، يرجى تحديد النص ونسخه يدوياً.', true);
+        }
+        document.body.removeChild(tempArea);
+      }
+
+      function fmt(num, decimals) {
+        const d = decimals === undefined ? 3 : decimals;
+        return Number(num.toFixed(d)).toString();
+      }
+
+      function fmtFixed(num, decimals) {
+        const d = decimals === undefined ? 3 : decimals;
+        return num.toFixed(d);
+      }
+
+      function formatKmChainage(kmVal) {
+        const wholeKm = Math.floor(kmVal + 1e-9);
+        const meters = (kmVal - wholeKm) * 1000;
+        const mStr = meters < 10 ? `00${meters.toFixed(2)}` : (meters < 100 ? `0${meters.toFixed(2)}` : meters.toFixed(2));
+        return `ك ${wholeKm}+${mStr}`;
+      }
+
+      // =========================================================================
+      // 4. ربط عناصر الألوان وحالة الشبكة
+      // =========================================================================
+      function bindColorControls(selectEl, numEl, hexEl) {
+        selectEl.addEventListener('change', () => {
+          if (selectEl.value !== 'custom') {
+            const aci = parseInt(selectEl.value, 10);
+            numEl.value = aci;
+            if (ACI_PALETTE[aci]) hexEl.value = ACI_PALETTE[aci];
+          }
+          calculateCanalSections();
+        });
+
+        numEl.addEventListener('input', () => {
+          const aci = Math.min(255, Math.max(1, parseInt(numEl.value, 10) || 7));
+          if (ACI_PALETTE[aci]) {
+            selectEl.value = String(aci);
+            hexEl.value = ACI_PALETTE[aci];
+          } else {
+            selectEl.value = 'custom';
+          }
+          calculateCanalSections();
+        });
+
+        hexEl.addEventListener('input', calculateCanalSections);
+      }
+
+      bindColorControls(inputs.sectionAciSelect, inputs.sectionAciNumber, inputs.sectionHexColor);
+      bindColorControls(inputs.majorGridAciSelect, inputs.majorGridAciNumber, inputs.majorGridHexColor);
+      bindColorControls(inputs.minorGridAciSelect, inputs.minorGridAciNumber, inputs.minorGridHexColor);
+
+      function updateGridUiState() {
+        const gridEnabled = inputs.enableGrid.checked;
+        const minorEnabled = inputs.enableMinorGrid.checked;
+        const container = document.getElementById('gridSettingsContainer');
+        const minorRow = document.getElementById('minorGridColorRow');
+
+        container.style.opacity = gridEnabled ? '1' : '0.45';
+        container.style.pointerEvents = gridEnabled ? 'auto' : 'none';
+        minorRow.style.opacity = minorEnabled ? '1' : '0.45';
+        minorRow.style.pointerEvents = minorEnabled ? 'auto' : 'none';
+      }
+
+      inputs.enableGrid.addEventListener('change', () => {
+        updateGridUiState();
+        calculateCanalSections();
+      });
+
+      inputs.enableMinorGrid.addEventListener('change', () => {
+        updateGridUiState();
+        calculateCanalSections();
+      });
+
+      // =========================================================================
+      // 5. الحسابات الهندسية للقطاعات (منتصف المسافة المخدومة)
+      // =========================================================================
+      function calculateCanalSections() {
+        const canalName = inputs.canalName.value.trim() || 'ترعة تصميمية';
+        const rawSlope = parseFloat(inputs.bedSlope.value) || 0;
+        const slopeUnit = inputs.slopeUnit.value;
+
+        let slopeMeterPerMeter = 0;
+        let slopeUnitLabel = 'سم/كم';
+        if (slopeUnit === 'cm_km') {
+          slopeMeterPerMeter = (rawSlope * 0.01) / 1000.0;
+          slopeUnitLabel = 'سم/كم';
+        } else if (slopeUnit === 'per_thousand') {
+          slopeMeterPerMeter = rawSlope / 1000.0;
+          slopeUnitLabel = '‰';
+        } else {
+          slopeMeterPerMeter = rawSlope;
+          slopeUnitLabel = 'م/م';
+        }
+
+        document.getElementById('slopeConversionHint').textContent =
+          `معدل الانحدار الفعلي = ${slopeMeterPerMeter.toFixed(6)} م/م (${rawSlope} ${slopeUnitLabel})`;
+
+        const b = Math.max(0.1, parseFloat(inputs.bedWidth.value) || 6.0);
+        const z = Math.max(0, parseFloat(inputs.sideSlope.value) || 1.5);
+        const refMode = inputs.bedLevelRefMode.value;
+        const inputBedLevel = parseFloat(inputs.startBedLevel.value);
+        const safeInputBedLevel = isNaN(inputBedLevel) ? 12.5 : inputBedLevel;
+        const H = Math.max(0.2, parseFloat(inputs.sectionDepth.value) || 3.0);
+
+        const bedLabelEl = document.getElementById('bedLevelInputLabel');
+        const bedHintEl = document.getElementById('bedLevelFormulaHint');
+        if (refMode === 'canal_start') {
+          bedLabelEl.textContent = 'منسوب القاع عند كيلو البداية [م]';
+          bedHintEl.textContent = 'منسوب القاع لكل قطاع = منسوب البداية − (الانحدار × المسافة من البداية إلى منتصف القطاع).';
+        } else {
+          bedLabelEl.textContent = 'منسوب القاع عند أول قطاع [م]';
+          bedHintEl.textContent = 'منسوب القاع لكل قطاع = منسوب أول قطاع − (الانحدار × المسافة بين أول قطاع والقطاع الحالي).';
+        }
+
+        let startKm = parseFloat(inputs.startKm.value);
+        let endKm = parseFloat(inputs.endKm.value);
+        if (isNaN(startKm)) startKm = 0;
+        if (isNaN(endKm) || endKm <= startKm) endKm = startKm + 1.0;
+
+        const intervalM = Math.max(1, parseFloat(inputs.stationInterval.value) || 200);
+        const x0 = parseFloat(inputs.startX.value) || 0;
+        const y0 = parseFloat(inputs.startY.value) || 0;
+        const dx = Math.max(2, parseFloat(inputs.drawingSpacing.value) || 25);
+        const tableOffsetY = Math.max(0.2, parseFloat(inputs.tableOffsetY.value) || 2.0);
+
+        const enableGrid = inputs.enableGrid.checked;
+        const enableMinorGrid = inputs.enableMinorGrid.checked;
+        const gridWidth = Math.max(1, parseFloat(inputs.gridWidth.value) || 18);
+        const gridHeight = Math.max(1, parseFloat(inputs.gridHeight.value) || 5);
+
+        const sectionAci = Math.min(255, Math.max(1, parseInt(inputs.sectionAciNumber.value, 10) || 4));
+        const majorGridAci = Math.min(255, Math.max(1, parseInt(inputs.majorGridAciNumber.value, 10) || 8));
+        const minorGridAci = Math.min(255, Math.max(1, parseInt(inputs.minorGridAciNumber.value, 10) || 252));
+
+        const sectionHex = inputs.sectionHexColor.value;
+        const majorGridHex = inputs.majorGridHexColor.value;
+        const minorGridHex = inputs.minorGridHexColor.value;
+
+        document.getElementById('legendSecColor').style.backgroundColor = sectionHex;
+        document.getElementById('legendMajorColor').style.borderColor = majorGridHex;
+        document.getElementById('legendMinorColor').style.borderColor = minorGridHex;
+
+        const totalLengthM = (endKm - startKm) * 1000;
+        const stations = [];
+
+        let segStartM = 0;
+        let index = 0;
+        const maxStations = 300;
+
+        while (segStartM < totalLengthM - 0.0001 && index < maxStations) {
+          const segEndM = Math.min(totalLengthM, segStartM + intervalM);
+          const midDistM = (segStartM + segEndM) / 2.0;
+
+          const serviceFromKm = startKm + segStartM / 1000.0;
+          const serviceToKm = startKm + segEndM / 1000.0;
+          const currentKm = startKm + midDistM / 1000.0;
+
+          const customRow = importedCustomStations && importedCustomStations[index] ? importedCustomStations[index] : null;
+          const secBedWidth = (customRow && !isNaN(customRow.bedWidth) && customRow.bedWidth > 0) ? customRow.bedWidth : b;
+
+          let bedLevel;
+          if (customRow && !isNaN(customRow.bedLevel)) {
+            bedLevel = customRow.bedLevel;
+          } else if (refMode === 'canal_start') {
+            bedLevel = safeInputBedLevel - slopeMeterPerMeter * midDistM;
+          } else {
+            const firstMidDistM = Math.min(totalLengthM, intervalM) / 2.0;
+            bedLevel = safeInputBedLevel - slopeMeterPerMeter * (midDistM - firstMidDistM);
+          }
+
+          const topLevel = bedLevel + H;
+          const topWidth = secBedWidth + 2 * z * H;
+
+          stations.push({
+            index: index + 1,
+            km: currentKm,
+            kmChainage: formatKmChainage(currentKm),
+            serviceFromKm,
+            serviceToKm,
+            servedLengthM: segEndM - segStartM,
+            distM: midDistM,
+            bedLevel,
+            topLevel,
+            bedWidth: secBedWidth,
+            topWidth,
+            sideSlope: z,
+            depth: H,
+            centerX: x0 + index * dx,
+            baseY: y0
+          });
+
+          segStartM = segEndM;
+          index++;
+        }
+
+        const minBed = Math.min(...stations.map(s => s.bedLevel));
+        const datumElev = Math.floor(minBed - 0.5);
+
+        stations.forEach(st => {
+          st.yBed = y0 + (st.bedLevel - datumElev);
+          st.yTop = y0 + (st.topLevel - datumElev);
+
+          st.polyPoints = [
+            { x: st.centerX - st.topWidth / 2, y: st.yTop },
+            { x: st.centerX - st.bedWidth / 2, y: st.yBed },
+            { x: st.centerX + st.bedWidth / 2, y: st.yBed },
+            { x: st.centerX + st.topWidth / 2, y: st.yTop }
+          ];
+
+          st.gridXMin = st.centerX - gridWidth / 2.0;
+          st.gridXMax = st.centerX + gridWidth / 2.0;
+          st.gridYMin = y0;
+          st.gridYMax = y0 + gridHeight;
+
+          const referenceTopY = enableGrid ? Math.max(st.yTop, st.gridYMax) : st.yTop;
+          st.tableBottomY = referenceTopY + tableOffsetY;
+          st.tableWidth = Math.max(13, Math.min(dx - 1.5, Math.max(st.topWidth, enableGrid ? gridWidth : st.topWidth)));
+          st.tableRowHeight = 0.72;
+          st.tableRowsCount = 5;
+          st.tableHeight = st.tableRowHeight * st.tableRowsCount;
+          st.tableTopY = st.tableBottomY + st.tableHeight;
+          st.tableXMin = st.centerX - st.tableWidth / 2.0;
+          st.tableXMax = st.centerX + st.tableWidth / 2.0;
+        });
+
+        computedData = {
+          params: {
+            canalName,
+            rawSlope,
+            slopeUnit,
+            slopeUnitLabel,
+            slopeMeterPerMeter,
+            b,
+            z,
+            refMode,
+            inputBedLevel: safeInputBedLevel,
+            H,
+            startKm,
+            endKm,
+            totalLengthM,
+            intervalM,
+            x0,
+            y0,
+            dx,
+            tableOffsetY,
+            enableGrid,
+            enableMinorGrid,
+            gridWidth,
+            gridHeight,
+            sectionAci,
+            majorGridAci,
+            minorGridAci,
+            sectionHex,
+            majorGridHex,
+            minorGridHex,
+            includeMinorInCmd: inputs.includeMinorInCmd.checked
+          },
+          stations,
+          datumElev
+        };
+
+        document.getElementById('statusBannerText').textContent =
+          `تم التصميم بنجاح: ${stations.length} قطاعات لـ "${canalName}" (من كم ${fmtFixed(startKm, 3)} إلى كم ${fmtFixed(endKm, 3)}).`;
+
+        updateSummaryAndTable();
+        updatePreviewDropdown();
+        drawCanvas();
+        generateAutoLispCode();
+        generateCommandBarCode();
+      }
+
+      // =========================================================================
+      // 6. تحديث الملخص والجدول على الصفحة
+      // =========================================================================
+      function updateSummaryAndTable() {
+        const { stations, params } = computedData;
+        if (!stations.length) return;
+        const lastSt = stations[stations.length - 1];
+
+        document.getElementById('statCount').textContent = stations.length;
+        document.getElementById('statLength').textContent = `${fmt(params.totalLengthM, 1)} م`;
+        document.getElementById('statEndBed').textContent = `${fmtFixed(lastSt.bedLevel, 3)} م`;
+        document.getElementById('statTopWidth').textContent = `${fmtFixed(lastSt.topWidth, 2)} م`;
+
+        const tbody = document.getElementById('stationsTableBody');
+        tbody.innerHTML = stations.map(st => `
+          <tr class="hover:bg-slate-800/60 transition">
+            <td class="py-2.5 px-3 font-bold text-slate-300">${st.index}</td>
+            <td class="py-2.5 px-3 font-bold text-amber-300">كم ${fmtFixed(st.km, 3)} <span class="text-[10px] text-slate-400">(${st.kmChainage})</span></td>
+            <td class="py-2.5 px-3 font-semibold text-sky-300">من كم ${fmtFixed(st.serviceFromKm, 3)} إلى كم ${fmtFixed(st.serviceToKm, 3)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-200">${fmtFixed(st.bedWidth, 2)}</td>
+            <td class="py-2.5 px-3 font-bold text-cyan-400">${fmtFixed(st.bedLevel, 3)}</td>
+            <td class="py-2.5 px-3 font-bold text-emerald-400">${fmtFixed(st.topLevel, 3)}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-400" dir="ltr">(${fmt(st.centerX, 2)}, ${fmt(st.yBed, 3)})</td>
+          </tr>
+        `).join('');
+      }
+
+      function updatePreviewDropdown() {
+        const currentVal = previewSelect.value;
+        const { stations } = computedData;
+        previewSelect.innerHTML = `<option value="all">جميع القطاعات (${stations.length} قطاعات)</option>` +
+          stations.map((st, idx) => `<option value="${idx}">قطاع #${st.index} — كم ${fmtFixed(st.km, 3)} (منسوب ${fmtFixed(st.bedLevel, 2)})</option>`).join('');
+
+        if (currentVal !== 'all' && Number(currentVal) < stations.length) {
+          previewSelect.value = currentVal;
+        } else {
+          previewSelect.value = 'all';
+        }
+      }
+
+      // =========================================================================
+      // 7. رسم المعاينة التفاعلية على Canvas
+      // =========================================================================
+      function drawCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const width = rect.width;
+        const height = rect.height;
+
+        ctx.fillStyle = '#060b16';
+        ctx.fillRect(0, 0, width, height);
+
+        const { stations, params, datumElev } = computedData;
+        if (!stations.length) return;
+
+        const selectedMode = previewSelect.value;
+        const targetStations = selectedMode === 'all' ? stations : [stations[Number(selectedMode)]];
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        targetStations.forEach(st => {
+          const leftBound = Math.min(st.polyPoints[0].x, st.tableXMin, params.enableGrid ? st.gridXMin : Infinity);
+          const rightBound = Math.max(st.polyPoints[3].x, st.tableXMax, params.enableGrid ? st.gridXMax : -Infinity);
+          const bottomBound = Math.min(st.yBed, params.enableGrid ? st.gridYMin : Infinity);
+          const topBound = st.tableTopY;
+
+          minX = Math.min(minX, leftBound - 1.0);
+          maxX = Math.max(maxX, rightBound + 1.0);
+          minY = Math.min(minY, bottomBound - 1.0);
+          maxY = Math.max(maxY, topBound + 0.8);
+        });
+
+        const pad = 28;
+        const worldW = Math.max(1, maxX - minX);
+        const worldH = Math.max(1, maxY - minY);
+        const baseScale = Math.min((width - pad * 2) / worldW, (height - pad * 2) / worldH);
+        const scale = baseScale * canvasZoomFactor;
+
+        const centerWorldX = (minX + maxX) / 2;
+        const centerWorldY = (minY + maxY) / 2;
+        const offsetX = width / 2 - centerWorldX * scale + panOffsetX;
+        const offsetY = height / 2 + centerWorldY * scale + panOffsetY;
+
+        const toScreenX = (wx) => offsetX + wx * scale;
+        const toScreenY = (wy) => offsetY - wy * scale;
+
+        targetStations.forEach(st => {
+          if (params.enableGrid) {
+            const gx1 = toScreenX(st.gridXMin);
+            const gx2 = toScreenX(st.gridXMax);
+            const gy1 = toScreenY(st.gridYMax);
+            const gy2 = toScreenY(st.gridYMin);
+
+            if (params.enableMinorGrid && scale >= 3.5) {
+              ctx.strokeStyle = params.minorGridHex;
+              ctx.lineWidth = 0.65;
+              ctx.beginPath();
+              for (let gx = st.gridXMin; gx <= st.gridXMax + 0.0001; gx += 0.1) {
+                const sx = toScreenX(gx);
+                ctx.moveTo(sx, gy1);
+                ctx.lineTo(sx, gy2);
+              }
+              for (let gy = st.gridYMin; gy <= st.gridYMax + 0.0001; gy += 0.1) {
+                const sy = toScreenY(gy);
+                ctx.moveTo(gx1, sy);
+                ctx.lineTo(gx2, sy);
+              }
+              ctx.stroke();
+            }
+
+            ctx.strokeStyle = params.majorGridHex;
+            ctx.lineWidth = 1.05;
+            ctx.beginPath();
+            for (let gx = st.gridXMin; gx <= st.gridXMax + 0.0001; gx += 1.0) {
+              const sx = toScreenX(gx);
+              ctx.moveTo(sx, gy1);
+              ctx.lineTo(sx, gy2);
+            }
+            for (let gy = st.gridYMin; gy <= st.gridYMax + 0.0001; gy += 1.0) {
+              const sy = toScreenY(gy);
+              ctx.moveTo(gx1, sy);
+              ctx.lineTo(gx2, sy);
+            }
+            ctx.stroke();
+
+            if (scale >= 7) {
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '10px Consolas, monospace';
+              ctx.textAlign = 'right';
+              ctx.textBaseline = 'middle';
+              for (let gy = st.gridYMin; gy <= st.gridYMax + 0.0001; gy += 1.0) {
+                const elevVal = datumElev + (gy - params.y0);
+                ctx.fillText(elevVal.toFixed(1), gx1 - 4, toScreenY(gy));
+              }
+            }
+          }
+
+          // رسم القطاع التصميمي (Polyline)
+          ctx.strokeStyle = params.sectionHex;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          st.polyPoints.forEach((pt, i) => {
+            const sx = toScreenX(pt.x);
+            const sy = toScreenY(pt.y);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+
+          ctx.fillStyle = params.sectionHex;
+          st.polyPoints.forEach(pt => {
+            ctx.beginPath();
+            ctx.arc(toScreenX(pt.x), toScreenY(pt.y), 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // رسم جدول البيانات أعلى القطاع
+          const tx1 = toScreenX(st.tableXMin);
+          const tx2 = toScreenX(st.tableXMax);
+          const tyTop = toScreenY(st.tableTopY);
+          const tyBot = toScreenY(st.tableBottomY);
+          const tW = tx2 - tx1;
+          const tH = tyBot - tyTop;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.fillRect(tx1, tyTop, tW, tH);
+
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(tx1, tyTop, tW, tH);
+
+          const rowsData = [
+            `اسم الترعة: ${params.canalName}`,
+            `موقع القطاع #${st.index}: كم ${fmtFixed(st.km, 3)} (${st.kmChainage})`,
+            `منسوب قاع القطاع: ${fmtFixed(st.bedLevel, 3)} م`,
+            `عرض القاع (B): ${fmtFixed(st.bedWidth, 2)} م | الميول: ${fmt(st.sideSlope, 2)}:1`,
+            `يخدم من كم ${fmtFixed(st.serviceFromKm, 3)} إلى كم ${fmtFixed(st.serviceToKm, 3)}`
+          ];
+
+          const rowScreenH = tH / rowsData.length;
+          ctx.beginPath();
+          for (let r = 1; r < rowsData.length; r++) {
+            const ry = tyTop + r * rowScreenH;
+            ctx.moveTo(tx1, ry);
+            ctx.lineTo(tx2, ry);
+          }
+          ctx.stroke();
+
+          if (rowScreenH >= 9) {
+            const fontSize = Math.max(8, Math.min(12, Math.floor(rowScreenH * 0.62)));
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = `bold ${fontSize}px Tahoma, Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            rowsData.forEach((txt, rIdx) => {
+              const cy = tyTop + (rIdx + 0.5) * rowScreenH;
+              ctx.fillText(txt, (tx1 + tx2) / 2, cy, tW - 8);
+            });
+          }
+        });
+      }
+
+      // =========================================================================
+      // 8. المخرج الأول: توليد ملف AutoLISP (.lsp)
+      // =========================================================================
+      function generateAutoLispCode() {
+        const { stations, params, datumElev } = computedData;
+        const lines = [];
+
+        lines.push(`;;; ==========================================================================`);
+        lines.push(`;;; AutoLISP Script: Canal Cross-Sections Generator`);
+        lines.push(`;;; Canal Name : ${params.canalName}`);
+        lines.push(`;;; Bed Width  : ${params.b} m | Side Slope: ${params.z}:1 | Bed Slope: ${params.slopeMeterPerMeter}`);
+        lines.push(`;;; Start KM   : ${fmtFixed(params.startKm, 3)} | End KM: ${fmtFixed(params.endKm, 3)} | Interval: ${params.intervalM} m`);
+        lines.push(`;;; Command    : DRAWCANAL`);
+        lines.push(`;;; ==========================================================================`);
+        lines.push(``);
+        lines.push(`(defun c:DRAWCANAL (/ *error* old_osmode old_cmdecho old_clayer draw_line draw_pline draw_box draw_txt)`);
+        lines.push(`  (defun *error* (msg)`);
+        lines.push(`    (if old_osmode (setvar "OSMODE" old_osmode))`);
+        lines.push(`    (if old_clayer (setvar "CLAYER" old_clayer))`);
+        lines.push(`    (if old_cmdecho (setvar "CMDECHO" old_cmdecho))`);
+        lines.push(`    (command "_.UNDO" "_END")`);
+        lines.push(`    (if (and msg (not (wcmatch (strcase msg) "*BREAK*,*CANCEL*,*EXIT*")))`);
+        lines.push(`      (princ (strcat "\\nError: " msg))`);
+        lines.push(`    )`);
+        lines.push(`    (princ)`);
+        lines.push(`  )`);
+        lines.push(``);
+        lines.push(`  (setq old_cmdecho (getvar "CMDECHO"))`);
+        lines.push(`  (setq old_osmode (getvar "OSMODE"))`);
+        lines.push(`  (setq old_clayer (getvar "CLAYER"))`);
+        lines.push(`  (setvar "CMDECHO" 0)`);
+        lines.push(`  (command "_.UNDO" "_BEGIN")`);
+        lines.push(`  (setvar "OSMODE" 0)`);
+        lines.push(``);
+        lines.push(`  (defun draw_line (p1 p2)`);
+        lines.push(`    (command "_.PLINE" "_non" p1 "_non" p2 "")`);
+        lines.push(`  )`);
+        lines.push(`  (defun draw_pline (pts)`);
+        lines.push(`    (command "_.PLINE")`);
+        lines.push(`    (foreach pt pts (command "_non" pt))`);
+        lines.push(`    (command "")`);
+        lines.push(`  )`);
+        lines.push(`  (defun draw_box (x1 y1 x2 y2)`);
+        lines.push(`    (command "_.PLINE" "_non" (list x1 y1) "_non" (list x2 y1) "_non" (list x2 y2) "_non" (list x1 y2) "_C")`);
+        lines.push(`  )`);
+        lines.push(`  (defun draw_txt (pt h txt)`);
+        lines.push(`    (command "_.TEXT" "_J" "_MC" "_non" pt h 0 txt)`);
+        lines.push(`  )`);
+        lines.push(``);
+        lines.push(`  (command "_.-LAYER" "_M" "CANAL_SECTION" "_C" "${params.sectionAci}" "" "")`);
+        lines.push(`  (command "_.-LAYER" "_M" "CANAL_GRID_MAJOR_1M" "_C" "${params.majorGridAci}" "" "")`);
+        lines.push(`  (command "_.-LAYER" "_M" "CANAL_GRID_MINOR_10CM" "_C" "${params.minorGridAci}" "" "")`);
+        lines.push(`  (command "_.-LAYER" "_M" "CANAL_DATA_TABLE" "_C" "2" "" "")`);
+        lines.push(``);
+
+        stations.forEach(st => {
+          lines.push(`  ;; --- Section #${st.index} | KM ${fmtFixed(st.km, 3)} | Bed Level = ${fmtFixed(st.bedLevel, 3)} ---`);
+
+          if (params.enableGrid) {
+            if (params.enableMinorGrid) {
+              lines.push(`  (setvar "CLAYER" "CANAL_GRID_MINOR_10CM")`);
+              const xSteps = Math.round((st.gridXMax - st.gridXMin) * 10);
+              for (let i = 0; i <= xSteps; i++) {
+                if (i % 10 === 0) continue;
+                const gx = st.gridXMin + i * 0.1;
+                lines.push(`  (draw_line '(${fmt(gx, 3)} ${fmt(st.gridYMin, 3)}) '(${fmt(gx, 3)} ${fmt(st.gridYMax, 3)}))`);
+              }
+              const ySteps = Math.round((st.gridYMax - st.gridYMin) * 10);
+              for (let j = 0; j <= ySteps; j++) {
+                if (j % 10 === 0) continue;
+                const gy = st.gridYMin + j * 0.1;
+                lines.push(`  (draw_line '(${fmt(st.gridXMin, 3)} ${fmt(gy, 3)}) '(${fmt(st.gridXMax, 3)} ${fmt(gy, 3)}))`);
+              }
+            }
+
+            lines.push(`  (setvar "CLAYER" "CANAL_GRID_MAJOR_1M")`);
+            const xMajorSteps = Math.round(st.gridXMax - st.gridXMin);
+            for (let i = 0; i <= xMajorSteps; i++) {
+              const gx = st.gridXMin + i;
+              lines.push(`  (draw_line '(${fmt(gx, 3)} ${fmt(st.gridYMin, 3)}) '(${fmt(gx, 3)} ${fmt(st.gridYMax, 3)}))`);
+            }
+            const yMajorSteps = Math.round(st.gridYMax - st.gridYMin);
+            for (let j = 0; j <= yMajorSteps; j++) {
+              const gy = st.gridYMin + j;
+              lines.push(`  (draw_line '(${fmt(st.gridXMin, 3)} ${fmt(gy, 3)}) '(${fmt(st.gridXMax, 3)} ${fmt(gy, 3)}))`);
+            }
+
+            lines.push(`  (setvar "CLAYER" "CANAL_DATA_TABLE")`);
+            for (let j = 0; j <= yMajorSteps; j++) {
+              const gy = st.gridYMin + j;
+              const elev = datumElev + (gy - params.y0);
+              lines.push(`  (draw_txt '(${fmt(st.gridXMin - 0.55, 3)} ${fmt(gy, 3)}) 0.22 "${elev.toFixed(1)}")`);
+            }
+          }
+
+          lines.push(`  (setvar "CLAYER" "CANAL_SECTION")`);
+          const ptsStr = st.polyPoints.map(p => `(${fmt(p.x, 4)} ${fmt(p.y, 4)})`).join(' ');
+          lines.push(`  (draw_pline '(${ptsStr}))`);
+
+          lines.push(`  (setvar "CLAYER" "CANAL_DATA_TABLE")`);
+          lines.push(`  (draw_box ${fmt(st.tableXMin, 3)} ${fmt(st.tableBottomY, 3)} ${fmt(st.tableXMax, 3)} ${fmt(st.tableTopY, 3)})`);
+          for (let r = 1; r < st.tableRowsCount; r++) {
+            const ry = st.tableBottomY + r * st.tableRowHeight;
+            lines.push(`  (draw_line '(${fmt(st.tableXMin, 3)} ${fmt(ry, 3)}) '(${fmt(st.tableXMax, 3)} ${fmt(ry, 3)}))`);
+          }
+
+          const tableTexts = [
+            `اسم الترعة: ${params.canalName}`,
+            `موقع القطاع #${st.index}: كم ${fmtFixed(st.km, 3)} (${st.kmChainage})`,
+            `منسوب قاع القطاع = ${fmtFixed(st.bedLevel, 3)} م`,
+            `عرض القاع = ${fmtFixed(st.bedWidth, 2)} م | الميول = ${fmt(st.sideSlope, 2)}:1`,
+            `يخدم من كم ${fmtFixed(st.serviceFromKm, 3)} إلى كم ${fmtFixed(st.serviceToKm, 3)}`
+          ];
+
+          tableTexts.forEach((txt, idx) => {
+            const rowCenterY = st.tableTopY - (idx + 0.5) * st.tableRowHeight;
+            lines.push(`  (draw_txt '(${fmt(st.centerX, 3)} ${fmt(rowCenterY, 3)}) 0.26 "${txt}")`);
+          });
+          lines.push(``);
+        });
+
+        lines.push(`  (setvar "OSMODE" old_osmode)`);
+        lines.push(`  (setvar "CLAYER" old_clayer)`);
+        lines.push(`  (command "_.UNDO" "_END")`);
+        lines.push(`  (setvar "CMDECHO" old_cmdecho)`);
+        lines.push(`  (command "_.ZOOM" "_E")`);
+        lines.push(`  (princ "\\nDone! Canal cross-sections, grids & data tables drawn successfully.")`);
+        lines.push(`  (princ)`);
+        lines.push(`)`);
+        lines.push(`(princ "\\nType DRAWCANAL to draw the canal cross-sections.")`);
+        lines.push(`(princ)`);
+
+        document.getElementById('lispOutput').value = lines.join('\n');
+      }
+
+      // =========================================================================
+      // 9. المخرج الثاني: سلسلة الأوامر المباشرة (Command Bar Script بـ PL)
+      // =========================================================================
+      function generateCommandBarCode() {
+        const { stations, params, datumElev } = computedData;
+        const cmds = [];
+
+        cmds.push(`OSMODE 0`);
+        cmds.push(`-LAYER M CANAL_SECTION C ${params.sectionAci}  `);
+        if (params.enableGrid) {
+          cmds.push(`-LAYER M CANAL_GRID_MAJOR_1M C ${params.majorGridAci}  `);
+          if (params.enableMinorGrid) {
+            cmds.push(`-LAYER M CANAL_GRID_MINOR_10CM C ${params.minorGridAci}  `);
+          }
+        }
+        cmds.push(`-LAYER M CANAL_DATA_TABLE C 2  `);
+
+        stations.forEach(st => {
+          if (params.enableGrid) {
+            if (params.enableMinorGrid && params.includeMinorInCmd) {
+              cmds.push(`-LAYER S CANAL_GRID_MINOR_10CM `);
+              const xSteps = Math.round((st.gridXMax - st.gridXMin) * 10);
+              for (let i = 0; i <= xSteps; i++) {
+                if (i % 10 === 0) continue;
+                const gx = st.gridXMin + i * 0.1;
+                cmds.push(`PL ${fmt(gx, 3)},${fmt(st.gridYMin, 3)} ${fmt(gx, 3)},${fmt(st.gridYMax, 3)} `);
+              }
+              const ySteps = Math.round((st.gridYMax - st.gridYMin) * 10);
+              for (let j = 0; j <= ySteps; j++) {
+                if (j % 10 === 0) continue;
+                const gy = st.gridYMin + j * 0.1;
+                cmds.push(`PL ${fmt(st.gridXMin, 3)},${fmt(gy, 3)} ${fmt(st.gridXMax, 3)},${fmt(gy, 3)} `);
+              }
+            }
+
+            cmds.push(`-LAYER S CANAL_GRID_MAJOR_1M `);
+            const xMajorSteps = Math.round(st.gridXMax - st.gridXMin);
+            for (let i = 0; i <= xMajorSteps; i++) {
+              const gx = st.gridXMin + i;
+              cmds.push(`PL ${fmt(gx, 3)},${fmt(st.gridYMin, 3)} ${fmt(gx, 3)},${fmt(st.gridYMax, 3)} `);
+            }
+            const yMajorSteps = Math.round(st.gridYMax - st.gridYMin);
+            for (let j = 0; j <= yMajorSteps; j++) {
+              const gy = st.gridYMin + j;
+              cmds.push(`PL ${fmt(st.gridXMin, 3)},${fmt(gy, 3)} ${fmt(st.gridXMax, 3)},${fmt(gy, 3)} `);
+            }
+
+            cmds.push(`-LAYER S CANAL_DATA_TABLE `);
+            for (let j = 0; j <= yMajorSteps; j++) {
+              const gy = st.gridYMin + j;
+              const elev = datumElev + (gy - params.y0);
+              cmds.push(`-TEXT J MC ${fmt(st.gridXMin - 0.55, 3)},${fmt(gy, 3)} 0.22 0 ${elev.toFixed(1)}`);
+            }
+          }
+
+          cmds.push(`-LAYER S CANAL_SECTION `);
+          const polyCoords = st.polyPoints.map(p => `${fmt(p.x, 4)},${fmt(p.y, 4)}`).join(' ');
+          cmds.push(`PL ${polyCoords} `);
+
+          cmds.push(`-LAYER S CANAL_DATA_TABLE `);
+          cmds.push(`PL ${fmt(st.tableXMin, 3)},${fmt(st.tableBottomY, 3)} ${fmt(st.tableXMax, 3)},${fmt(st.tableBottomY, 3)} ${fmt(st.tableXMax, 3)},${fmt(st.tableTopY, 3)} ${fmt(st.tableXMin, 3)},${fmt(st.tableTopY, 3)} C`);
+
+          for (let r = 1; r < st.tableRowsCount; r++) {
+            const ry = st.tableBottomY + r * st.tableRowHeight;
+            cmds.push(`PL ${fmt(st.tableXMin, 3)},${fmt(ry, 3)} ${fmt(st.tableXMax, 3)},${fmt(ry, 3)} `);
+          }
+
+          const tableTexts = [
+            `اسم الترعة: ${params.canalName}`,
+            `موقع القطاع #${st.index}: كم ${fmtFixed(st.km, 3)} (${st.kmChainage})`,
+            `منسوب قاع القطاع = ${fmtFixed(st.bedLevel, 3)} م`,
+            `عرض القاع = ${fmtFixed(st.bedWidth, 2)} م | الميول = ${fmt(st.sideSlope, 2)}:1`,
+            `يخدم من كم ${fmtFixed(st.serviceFromKm, 3)} إلى كم ${fmtFixed(st.serviceToKm, 3)}`
+          ];
+
+          tableTexts.forEach((txt, idx) => {
+            const rowCenterY = st.tableTopY - (idx + 0.5) * st.tableRowHeight;
+            cmds.push(`-TEXT J MC ${fmt(st.centerX, 3)},${fmt(rowCenterY, 3)} 0.26 0 ${txt}`);
+          });
+        });
+
+        cmds.push(`ZOOM E`);
+        cmds.push(`OSMODE 16383`);
+
+        const scriptText = cmds.join('\n');
+        document.getElementById('cmdOutput').value = scriptText;
+        document.getElementById('cmdLineCount').textContent = `عدد أسطر الأوامر: ${cmds.length} سطر`;
+      }
+
+      // =========================================================================
+      // 10. المخرج الثالث: تصدير واستيراد شيت Excel (.xlsx)
+      // =========================================================================
+      function exportToExcel() {
+        const { params, stations } = computedData;
+        const sheetRows = [
+          ['تقرير التصميم الهندسي للقطاعات العرضية للترعة'],
+          [],
+          ['اسم الترعة', params.canalName, 'كيلو بداية الترعة (كم)', Number(params.startKm.toFixed(3)), 'كيلو النهاية (كم)', Number(params.endKm.toFixed(3))],
+          ['الميول الجانبية (أفقي : رأسي)', `${params.z} : 1`, 'انحدار القاع', `${params.rawSlope} ${params.slopeUnitLabel}`, 'المسافة المخدومة للقطاع (م)', params.intervalM],
+          [],
+          ['رقم القطاع', 'موقع القطاع (كم)', 'موقع القطاع (كيلومتراج)', 'يخدم من الكيلو', 'يخدم إلى الكيلو', 'عرض القاع (م)', 'منسوب القاع (م)']
+        ];
+
+        stations.forEach(st => {
+          sheetRows.push([
+            st.index,
+            Number(st.km.toFixed(3)),
+            st.kmChainage,
+            Number(st.serviceFromKm.toFixed(3)),
+            Number(st.serviceToKm.toFixed(3)),
+            Number(st.bedWidth.toFixed(2)),
+            Number(st.bedLevel.toFixed(3))
+          ]);
+        });
+
+        const safeName = (params.canalName || 'canal').replace(/[\\/:*?"<>|\s]+/g, '_');
+        BuiltInExcel.writeXlsx(`${safeName}_تصميم_القطاعات.xlsx`, [
+          {
+            name: 'القطاعات_العرضية',
+            rows: sheetRows,
+            options: { rtl: true, colWidths: [14, 18, 22, 18, 18, 16, 18] }
+          }
+        ]);
+        showToast('تم تصدير شيت Excel (.xlsx) بنجاح!');
+      }
+
+      function downloadExcelTemplate() {
+        const paramsRows = [
+          ['نموذج إدخال بيانات تصميم الترعة - عدّل القيم في العمود الثاني ثم ارفع الملف للموقع'],
+          ['البند', 'القيمة', 'ملاحظات'],
+          ['اسم الترعة', 'ترعة الإبراهيمية', 'اسم الترعة يظهر في الجداول واللوحة'],
+          ['عرض القاع (م)', 6.0, 'عرض قاع الترعة بالمتر'],
+          ['الميول الجانبية (Z)', 1.5, 'أفقي : رأسي (مثال 1.5 تعني 1.5:1)'],
+          ['انحدار القاع', 10, 'قيمة انحدار القاع'],
+          ['وحدة الانحدار', 'سم/كم', 'اكتب: سم/كم أو م/م'],
+          ['منسوب القاع عند البداية (م)', 12.50, 'منسوب القاع عند كيلو بداية الترعة'],
+          ['عمق القطاع (م)', 3.0, 'ارتفاع جوانب القطاع التصميمي بالمتر'],
+          ['كيلو بداية الترعة (كم)', 0.000, 'بداية الترعة بالكيلومتر'],
+          ['كيلو نهاية الترعة (كم)', 1.000, 'نهاية الترعة بالكيلومتر'],
+          ['المسافة المخدومة لكل قطاع (م)', 200, 'كل قطاع يقع في منتصف هذه المسافة'],
+          ['إحداثي بداية الرسم X0', 0, 'إحداثي X في أوتوكاد'],
+          ['إحداثي بداية الرسم Y0', 0, 'إحداثي Y في أوتوكاد'],
+          ['المسافة الأفقية بين القطاعات (م)', 25, 'المسافة بين كل قطاع والتالي في اللوحة']
+        ];
+
+        const stationsTemplateRows = [
+          ['رقم القطاع', 'موقع القطاع (كم)', 'يخدم من الكيلو', 'يخدم إلى الكيلو', 'عرض القاع (م)', 'منسوب القاع (م)'],
+          [1, 0.100, 0.000, 0.200, 6.0, 12.490],
+          [2, 0.300, 0.200, 0.400, 6.0, 12.470],
+          [3, 0.500, 0.400, 0.600, 6.0, 12.450],
+          [4, 0.700, 0.600, 0.800, 5.5, 12.430],
+          [5, 0.900, 0.800, 1.000, 5.5, 12.410]
+        ];
+
+        BuiltInExcel.writeXlsx('نموذج_ادخال_بيانات_الترعة.xlsx', [
+          { name: 'بيانات_الترعة', rows: paramsRows, options: { rtl: true, colWidths: [30, 22, 42] } },
+          { name: 'جدول_القطاعات', rows: stationsTemplateRows, options: { rtl: true, colWidths: [14, 18, 18, 18, 16, 18] } }
+        ]);
+        showToast('تم تحميل نموذج Excel الجاهز للتعبئة.');
+      }
+
+      function handleExcelFileUpload(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+          try {
+            const sheets = await BuiltInExcel.readSpreadsheet(e.target.result, file.name);
+            importedCustomStations = null;
+            let updatedFieldsCount = 0;
+
+            sheets.forEach(sheet => {
+              const rows = sheet.rows || [];
+              rows.forEach((row, rIdx) => {
+                if (!Array.isArray(row) || row.length < 2) return;
+
+                for (let c = 0; c < row.length - 1; c++) {
+                  const key = String(row[c] || '').trim();
+                  const val = row[c + 1];
+                  if (val === '' || val === null || val === undefined) continue;
+
+                  if (key.includes('اسم الترعة')) {
+                    inputs.canalName.value = String(val).trim();
+                    updatedFieldsCount++;
+                  } else if (key.includes('عرض القاع') && !isNaN(parseFloat(val))) {
+                    inputs.bedWidth.value = parseFloat(val);
+                    updatedFieldsCount++;
+                  } else if (key.includes('الميول الجانبية')) {
+                    const numMatch = String(val).match(/[\d.]+/);
+                    if (numMatch) {
+                      inputs.sideSlope.value = parseFloat(numMatch[0]);
+                      updatedFieldsCount++;
+                    }
+                  } else if (key.includes('انحدار القاع')) {
+                    const strVal = String(val);
+                    const numMatch = strVal.match(/[\d.]+/);
+                    if (numMatch) {
+                      inputs.bedSlope.value = parseFloat(numMatch[0]);
+                      if (strVal.includes('م/م') || strVal.toLowerCase().includes('m/m')) {
+                        inputs.slopeUnit.value = 'm_m';
+                      } else if (strVal.includes('‰')) {
+                        inputs.slopeUnit.value = 'per_thousand';
+                      } else {
+                        inputs.slopeUnit.value = 'cm_km';
+                      }
+                      updatedFieldsCount++;
+                    }
+                  } else if (key.includes('وحدة الانحدار')) {
+                    const u = String(val).trim();
+                    if (u.includes('م/م') || u.toLowerCase().includes('m/m')) inputs.slopeUnit.value = 'm_m';
+                    else if (u.includes('‰')) inputs.slopeUnit.value = 'per_thousand';
+                    else inputs.slopeUnit.value = 'cm_km';
+                  } else if ((key.includes('منسوب القاع عند البداية') || key.includes('منسوب البداية')) && !isNaN(parseFloat(val))) {
+                    inputs.bedLevelRefMode.value = 'canal_start';
+                    inputs.startBedLevel.value = parseFloat(val);
+                    updatedFieldsCount++;
+                  } else if (key.includes('منسوب القاع عند أول قطاع') && !isNaN(parseFloat(val))) {
+                    inputs.bedLevelRefMode.value = 'first_section';
+                    inputs.startBedLevel.value = parseFloat(val);
+                    updatedFieldsCount++;
+                  } else if (key.includes('عمق القطاع') && !isNaN(parseFloat(val))) {
+                    inputs.sectionDepth.value = parseFloat(val);
+                    updatedFieldsCount++;
+                  } else if ((key.includes('كيلو بداية') || key.includes('كيلو البداية')) && !isNaN(parseFloat(val))) {
+                    inputs.startKm.value = parseFloat(val);
+                    updatedFieldsCount++;
+                  } else if ((key.includes('كيلو نهاية') || key.includes('كيلو النهاية')) && !isNaN(parseFloat(val))) {
+                    inputs.endKm.value = parseFloat(val);
+                    updatedFieldsCount++;
+                  } else if ((key.includes('المسافة المخدومة') || key.includes('يخدمها كل قطاع')) && !isNaN(parseFloat(val))) {
+                    inputs.stationInterval.value = parseFloat(val);
+                    updatedFieldsCount++;
+                  } else if (key.includes('X0') && !isNaN(parseFloat(val))) {
+                    inputs.startX.value = parseFloat(val);
+                  } else if (key.includes('Y0') && !isNaN(parseFloat(val))) {
+                    inputs.startY.value = parseFloat(val);
+                  } else if (key.includes('المسافة الأفقية بين القطاعات') && !isNaN(parseFloat(val))) {
+                    inputs.drawingSpacing.value = parseFloat(val);
+                  }
+                }
+
+                const rowJoined = row.map(cell => String(cell || '').trim()).join('|');
+                if (rowJoined.includes('رقم القطاع') && (rowJoined.includes('منسوب القاع') || rowJoined.includes('عرض القاع'))) {
+                  const idxCol = row.findIndex(c => String(c || '').includes('رقم القطاع'));
+                  const fromCol = row.findIndex(c => String(c || '').includes('من الكيلو') || String(c || '').includes('من كيلو'));
+                  const toCol = row.findIndex(c => String(c || '').includes('إلى الكيلو') || String(c || '').includes('الى الكيلو'));
+                  const widthCol = row.findIndex(c => String(c || '').includes('عرض القاع'));
+                  const bedCol = row.findIndex(c => String(c || '').includes('منسوب القاع'));
+
+                  const parsedStations = [];
+                  for (let sr = rIdx + 1; sr < rows.length; sr++) {
+                    const sRow = rows[sr];
+                    if (!sRow || sRow.length === 0) continue;
+                    const secNum = parseInt(sRow[idxCol], 10);
+                    if (isNaN(secNum)) continue;
+
+                    parsedStations.push({
+                      index: secNum,
+                      fromKm: fromCol >= 0 ? parseFloat(sRow[fromCol]) : NaN,
+                      toKm: toCol >= 0 ? parseFloat(sRow[toCol]) : NaN,
+                      bedWidth: widthCol >= 0 ? parseFloat(sRow[widthCol]) : NaN,
+                      bedLevel: bedCol >= 0 ? parseFloat(sRow[bedCol]) : NaN
+                    });
+                  }
+
+                  if (parsedStations.length > 0) {
+                    importedCustomStations = parsedStations;
+                    const validFrom = parsedStations.map(s => s.fromKm).filter(v => !isNaN(v));
+                    const validTo = parsedStations.map(s => s.toKm).filter(v => !isNaN(v));
+                    if (validFrom.length > 0 && validTo.length > 0) {
+                      inputs.startKm.value = Math.min(...validFrom);
+                      inputs.endKm.value = Math.max(...validTo);
+                      const firstSpanM = Math.round((parsedStations[0].toKm - parsedStations[0].fromKm) * 1000);
+                      if (firstSpanM > 0) inputs.stationInterval.value = firstSpanM;
+                    }
+                    updatedFieldsCount += parsedStations.length;
+                  }
+                }
+              });
+            });
+
+            const statusEl = document.getElementById('excelImportStatus');
+            statusEl.textContent = `تم استيراد الملف "${file.name}" وتحديث البيانات بنجاح (${updatedFieldsCount} بند).`;
+            statusEl.classList.remove('hidden');
+
+            calculateCanalSections();
+            showToast(`تم استيراد البيانات من "${file.name}" بنجاح!`);
+          } catch (err) {
+            console.error(err);
+            showToast('تعذر قراءة ملف Excel، تأكد من أن الملف بصيغة .xlsx أو .csv صحيحة.', true);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function downloadTextFile(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`تم تحميل الملف: ${filename}`);
+      }
+
+      // =========================================================================
+      // 11. ربط الأحداث والتشغيل الأولي
+      // =========================================================================
+      const tabBtnLisp = document.getElementById('tabBtnLisp');
+      const tabBtnCmd = document.getElementById('tabBtnCmd');
+      const panelLisp = document.getElementById('panelLisp');
+      const panelCmd = document.getElementById('panelCmd');
+
+      tabBtnLisp.addEventListener('click', () => {
+        tabBtnLisp.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white transition';
+        tabBtnCmd.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        panelLisp.classList.remove('hidden');
+        panelCmd.classList.add('hidden');
+      });
+
+      tabBtnCmd.addEventListener('click', () => {
+        tabBtnCmd.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white transition';
+        tabBtnLisp.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        panelCmd.classList.remove('hidden');
+        panelLisp.classList.add('hidden');
+      });
+
+      Object.values(inputs).forEach(el => {
+        el.addEventListener('input', () => {
+          if (el === inputs.bedWidth || el === inputs.startBedLevel || el === inputs.bedSlope) {
+            importedCustomStations = null;
+          }
+          calculateCanalSections();
+        });
+        el.addEventListener('change', calculateCanalSections);
+      });
+
+      previewSelect.addEventListener('change', () => {
+        canvasZoomFactor = 1.0;
+        panOffsetX = 0;
+        panOffsetY = 0;
+        drawCanvas();
+      });
+
+      window.addEventListener('resize', drawCanvas);
+
+      // تفاعل السحب والتكبير بالماوس على Canvas
+      canvas.addEventListener('mousedown', (e) => {
+        isDraggingCanvas = true;
+        dragStartX = e.clientX - panOffsetX;
+        dragStartY = e.clientY - panOffsetY;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingCanvas) return;
+        panOffsetX = e.clientX - dragStartX;
+        panOffsetY = e.clientY - dragStartY;
+        drawCanvas();
+      });
+      window.addEventListener('mouseup', () => {
+        isDraggingCanvas = false;
+      });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : (1 / 1.15);
+        canvasZoomFactor = Math.min(6.0, Math.max(0.3, canvasZoomFactor * factor));
+        drawCanvas();
+      }, { passive: false });
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        canvasZoomFactor = Math.min(6.0, canvasZoomFactor * 1.25);
+        drawCanvas();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        canvasZoomFactor = Math.max(0.3, canvasZoomFactor / 1.25);
+        drawCanvas();
+      });
+      document.getElementById('btnZoomReset').addEventListener('click', () => {
+        canvasZoomFactor = 1.0;
+        panOffsetX = 0;
+        panOffsetY = 0;
+        drawCanvas();
+      });
+
+      const excelDropZone = document.getElementById('excelDropZone');
+      const excelFileInput = document.getElementById('excelFileInput');
+
+      excelDropZone.addEventListener('click', () => excelFileInput.click());
+      excelFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleExcelFileUpload(e.target.files[0]);
+        }
+      });
+      excelDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        excelDropZone.classList.add('border-emerald-400', 'bg-emerald-950/20');
+      });
+      excelDropZone.addEventListener('dragleave', () => {
+        excelDropZone.classList.remove('border-emerald-400', 'bg-emerald-950/20');
+      });
+      excelDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        excelDropZone.classList.remove('border-emerald-400', 'bg-emerald-950/20');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleExcelFileUpload(e.dataTransfer.files[0]);
+        }
+      });
+
+      document.getElementById('btnDownloadTemplate').addEventListener('click', downloadExcelTemplate);
+      document.getElementById('btnExportExcelTop').addEventListener('click', exportToExcel);
+      document.getElementById('btnExportExcelTable').addEventListener('click', exportToExcel);
+      document.getElementById('btnExportExcelTab').addEventListener('click', exportToExcel);
+
+      document.getElementById('btnCalculateTop').addEventListener('click', () => {
+        calculateCanalSections();
+        showToast('تم تحديث الحسابات وأكواد AutoCAD و Excel بنجاح!');
+      });
+
+      document.getElementById('btnResetDefaults').addEventListener('click', () => {
+        importedCustomStations = null;
+        canvasZoomFactor = 1.0;
+        panOffsetX = 0;
+        panOffsetY = 0;
+        document.getElementById('excelImportStatus').classList.add('hidden');
+        inputs.canalName.value = 'ترعة الإبراهيمية';
+        inputs.bedSlope.value = '10';
+        inputs.slopeUnit.value = 'cm_km';
+        inputs.bedWidth.value = '6.0';
+        inputs.sideSlope.value = '1.5';
+        inputs.bedLevelRefMode.value = 'canal_start';
+        inputs.startBedLevel.value = '12.50';
+        inputs.sectionDepth.value = '3.0';
+        inputs.sectionAciSelect.value = '4';
+        inputs.sectionAciNumber.value = '4';
+        inputs.sectionHexColor.value = '#00ffff';
+        inputs.startKm.value = '0.000';
+        inputs.endKm.value = '1.000';
+        inputs.stationInterval.value = '200';
+        inputs.startX.value = '0';
+        inputs.startY.value = '0';
+        inputs.drawingSpacing.value = '25';
+        inputs.tableOffsetY.value = '2.0';
+        inputs.enableGrid.checked = true;
+        inputs.gridWidth.value = '18';
+        inputs.gridHeight.value = '5';
+        inputs.majorGridAciSelect.value = '8';
+        inputs.majorGridAciNumber.value = '8';
+        inputs.majorGridHexColor.value = '#64748b';
+        inputs.enableMinorGrid.checked = true;
+        inputs.minorGridAciSelect.value = '252';
+        inputs.minorGridAciNumber.value = '252';
+        inputs.minorGridHexColor.value = '#1e293b';
+        inputs.includeMinorInCmd.checked = true;
+        updateGridUiState();
+        calculateCanalSections();
+        showToast('تمت استعادة القيم الافتراضية.');
+      });
+
+      document.getElementById('btnCopyLisp').addEventListener('click', () => {
+        copyTextToClipboard(document.getElementById('lispOutput').value, 'تم نسخ كود AutoLISP بنجاح!');
+      });
+
+      document.getElementById('btnDownloadLisp').addEventListener('click', () => {
+        const safeName = (inputs.canalName.value.trim() || 'canal').replace(/\s+/g, '_');
+        downloadTextFile(`${safeName}_sections.lsp`, document.getElementById('lispOutput').value);
+      });
+
+      document.getElementById('btnCopyCmd').addEventListener('click', () => {
+        copyTextToClipboard(document.getElementById('cmdOutput').value, 'تم نسخ سلسلة الأوامر المباشرة! الصقها في Command Bar بالأوتوكاد.');
+      });
+
+      document.getElementById('btnDownloadScr').addEventListener('click', () => {
+        const safeName = (inputs.canalName.value.trim() || 'canal').replace(/\s+/g, '_');
+        downloadTextFile(`${safeName}_script.scr`, document.getElementById('cmdOutput').value);
+      });
+
+      // تشغيل الحسابات فور اكتمال الصفحة
+      updateGridUiState();
+      calculateCanalSections();
+    })();
+  </script>
+</body>
+</html>
